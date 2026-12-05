@@ -248,12 +248,16 @@ Für Agenturen und Hosting-Angebote verwaltet `deploy/cloud/termind-cloud.sh` be
 sudo ./termind-cloud.sh init admin@example.de
 sudo ./termind-cloud.sh create kunde1 termine.kunde1.de   # gibt den Einrichtungslink aus
 sudo ./termind-cloud.sh list
+sudo ./termind-cloud.sh render kunde1                      # nach Änderungen an instance.env
+sudo ./termind-cloud.sh adopt --all                        # einmalig für ältere Instanzen
 sudo ./termind-cloud.sh update --all                       # sichert vorher automatisch
 sudo RCLONE_REMOTE=hetzner:backups ./termind-cloud.sh backup --all
 sudo ./termind-cloud.sh restore kunde1 /srv/termind/backups/kunde1/kunde1-….tar.gz
 ```
 
 Jede Instanz hat ihre eigene Datenbank, ein Speicher-, CPU- und Prozesslimit, ein schreibgeschütztes Dateisystem und keine Linux-Capabilities.
+
+Die Einstellungen einer Instanz (Domain, Version, Limits, Kunde, Tarif) stehen in `instances/<name>/instance.env`; `compose.yml` und Caddy-Datei werden daraus erzeugt (Format: [INSTANZ-MANIFEST.md](INSTANZ-MANIFEST.md)). Nach einer Änderung läuft `render <name>`. Instanzen, die mit einer älteren Version des Skripts angelegt wurden, übernimmst du einmal mit `adopt --all`.
 
 ## 15. Fehlerbehebung
 

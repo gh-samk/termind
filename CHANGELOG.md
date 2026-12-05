@@ -1,5 +1,22 @@
 # Changelog
 
+## Unveröffentlicht
+
+### Neu
+
+- Cloud-Skript: Jede Instanz hat ein Manifest `instance.env` (Domain, Version, Limits, Kunde, Kontakt, Tarif). `compose.yml` und Caddy-Datei werden daraus erzeugt, siehe `docs/INSTANZ-MANIFEST.md`
+- Neue Befehle `render` (nach Änderung am Manifest neu erzeugen) und `adopt` (bestehende Instanzen übernehmen). `list` zeigt Version, Kunde und Tarif
+- Neue Instanzen laufen mit der festen Version `1.0` statt `latest`. `update` zieht das Image passend zur `IMAGE_TAG` jeder Instanz
+- Backups enthalten `instance.env`, die Anzahl lokaler Backups steht je Instanz im Manifest (`HOST_BACKUP_KEEP`)
+- Der Einrichtungscode liegt in `data/setup-token` statt in der `compose.yml`
+- Cloud-Skript, Härtung: Backup und Restore folgen keinen Symlinks in `data/`, ein fehlgeschlagenes Backup bricht `update` ab, `BACKUP_KEEP` wird geprüft (ganze Zahl ab 1) und das frische Backup bleibt immer erhalten, Domains werden exakt verglichen, `instance.env` und `compose.yml` haben Modus 600, `update --all` macht bei einem fehlgeschlagenen Backup mit den übrigen Instanzen weiter (Gesamtergebnis: Fehler), Dateien aus `data/` werden nur noch als begrenzte Kopie mit Zeitlimit gelesen (`TERMIND_TIMEOUT`, Standard 300 Sekunden), `restore` verlangt einen vollständigen Pfad (beginnt mit `/`) und lehnt Quellen in fremden Instanzordnern und Symlinks ab, schreibende Befehle sperren sich gegenseitig (`flock`), `restore` startet die Instanz bei einem Fehler mit dem alten Stand neu, `create` räumt bei Fehlern auf und gibt bei einem Caddy-Fehler nur eine Warnung aus
+
+### Hinweise für Betreiber
+
+- Cloud-Betrieb: Bestehende Instanzen einmal mit `termind-cloud adopt --all` übernehmen. Dabei werden `compose.yml` und Caddy-Datei neu erzeugt und die Container neu gestartet. Ohne Manifest funktioniert `update` nicht
+- `adopt` übernimmt nur unveränderte, vom Skript erzeugte Instanzen: Die `compose.yml` und die Caddy-Datei werden aus der früheren Vorlage nachgebaut und müssen identisch sein, der Einrichtungscode muss aus 48 Hex-Zeichen bestehen. Bei Abweichungen (von Hand geändert, zusätzliche Umgebungsvariablen, `env_file`, `ports`), fremdem Image (`TERMIND_REPO=<repo>` setzen) oder Digest bricht es für diese Instanz ab, ohne etwas anzulegen. Dann `instance.env` von Hand anlegen und `render <name>` ausführen
+- `TERMIND_IMAGE` heißt jetzt `TERMIND_REPO` (ohne Tag) und `TERMIND_TAG` (Version für neue Instanzen, Standard `1.0`)
+
 ## 1.0.0 – 2026-11-16
 
 ### Neu

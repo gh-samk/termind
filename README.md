@@ -110,13 +110,15 @@ Zum Wiederherstellen den Container stoppen, die Datei als `/data/termind.db` zur
 sudo ./termind-cloud.sh init admin@example.de
 sudo ./termind-cloud.sh create kunde1 termine.kunde1.de   # gibt den Einrichtungslink für den Kunden aus
 sudo ./termind-cloud.sh list
+sudo ./termind-cloud.sh render kunde1         # nach Änderungen an instance.env
+sudo ./termind-cloud.sh adopt --all           # einmalig für Instanzen aus älteren Versionen
 sudo ./termind-cloud.sh update --all
 sudo ./termind-cloud.sh backup --all          # mit RCLONE_REMOTE auch extern
-sudo ./termind-cloud.sh restore kunde1 kunde1-20270101T030000Z.tar.gz
+sudo ./termind-cloud.sh restore kunde1 /srv/termind/backups/kunde1/kunde1-20270101T030000Z.tar.gz
 sudo ./termind-cloud.sh delete kunde1
 ```
 
-Jede Instanz läuft mit eigener Datenbank, Speicher-, CPU- und Prozesslimit, schreibgeschütztem Dateisystem und ohne Linux-Capabilities. Backups enthalten Datenbank und Schlüssel, vor jedem Update wird automatisch gesichert.
+Jede Instanz läuft mit eigener Datenbank, Speicher-, CPU- und Prozesslimit, schreibgeschütztem Dateisystem und ohne Linux-Capabilities. Backups enthalten Datenbank, Schlüssel und Manifest, vor jedem Update wird automatisch gesichert. Jede Instanz hat eine `instance.env` (Domain, Version, Limits, Kunde, Tarif), aus der `compose.yml` und Caddy-Datei erzeugt werden, siehe [docs/INSTANZ-MANIFEST.md](docs/INSTANZ-MANIFEST.md). Instanzen aus älteren Versionen des Skripts einmal mit `adopt --all` übernehmen.
 
 ## KI anbinden (MCP)
 
