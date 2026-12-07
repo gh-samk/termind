@@ -18,7 +18,7 @@ describe('Checkliste „Erste Schritte“', () => {
     const a = await owner('check@example.de')
     await createDefaultSchedule(a.userId, 'Europe/Berlin')
     let o = await getOnboarding(a)
-    expect(o.total).toBe(5)
+    expect(o.total).toBe(6)
     expect(o.doneCount).toBe(0)
     expect(o.steps.find((s) => s.id === 'calendar')?.optional).toBe(true)
 

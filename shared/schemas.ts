@@ -149,12 +149,27 @@ export const profileSchema = z.object({
   locale: z.enum(['de', 'en']).optional(),
 })
 
+/** Organisation und Rechnungsdaten (B2B). Name Pflicht; vollständig sind die Pflichtfelder samt Rechnungsadresse. */
+export const organisationSchema = z.object({
+  name: z.string().trim().normalize('NFC').min(1, 'Bitte gib den Namen der Organisation an.').max(120),
+  street: z.string().trim().min(1, 'Bitte gib die Straße an.').max(120),
+  houseNumber: z.string().trim().max(20).default(''),
+  postalCode: z.string().trim().min(1, 'Bitte gib die Postleitzahl an.').max(12),
+  city: z.string().trim().min(1, 'Bitte gib den Ort an.').max(120),
+  country: z.string().trim().min(1, 'Bitte gib das Land an.').max(80),
+  billingEmail: z.string().trim().toLowerCase().pipe(z.email('Bitte gib eine gültige Rechnungs-E-Mail-Adresse an.')),
+  // Leerzeichen, Bindestriche und Punkte sind Schreibweise; DE hat genau 9 Ziffern, andere Länder nur die lockere Form
+  vatId: z.string().max(30).transform((s) => s.replace(/[\s.\u2010-\u2015-]/g, '').toUpperCase()).refine((v) => v === '' || (v.startsWith('DE') ? /^DE\d{9}$/ : /^[A-Z]{2}[A-Z0-9+*]{2,12}$/).test(v), 'Die USt-IdNr. sieht nicht gültig aus, z. B. DE123456789 (DE plus 9 Ziffern).').default(''),
+})
+
 export const setupSchema = z.object({
+  organisation: z.string().trim().normalize('NFC').min(1, 'Bitte gib den Namen deiner Organisation an (bei Selbstständigen den eigenen Namen).').max(120),
   name: z.string().trim().min(1).max(120),
   email: z.email(),
   password: newPasswordSchema,
   timezone: z.string().min(1),
-  instanceName: z.string().trim().min(1).max(80),
+  /** Anzeigename in Mails; ohne Angabe die Organisation (später unter Marke & Rechtliches änderbar) */
+  instanceName: z.string().trim().min(1).max(80).optional(),
 })
 
 export type EventTypeInput = z.input<typeof eventTypeSchema>

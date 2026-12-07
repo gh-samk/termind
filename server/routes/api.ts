@@ -1,7 +1,7 @@
 import { v } from '../lib/validate'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { brandingSchema, cancelSchema, exceptionSchema, profileSchema, rescheduleSchema, scheduleUpdateSchema, smtpCheckSchema, smtpSchema } from '../../shared/schemas'
+import { brandingSchema, cancelSchema, exceptionSchema, organisationSchema, profileSchema, rescheduleSchema, scheduleUpdateSchema, smtpCheckSchema, smtpSchema } from '../../shared/schemas'
 import { requireOwner } from '../lib/actor'
 import { mailQueueStatus, retryFailedMails } from '../mail/queue'
 import { checkSmtpConnection, sendTestMail } from '../mail/transport'
@@ -18,7 +18,7 @@ import * as auth from '../services/auth'
 import * as bookings from '../services/bookings'
 import * as eventTypes from '../services/eventTypes'
 import * as schedules from '../services/schedules'
-import { getSetting, publicSmtp, updateBranding, updateSmtp } from '../services/settings'
+import { getSetting, publicSmtp, updateBranding, updateOrganisation, updateSmtp } from '../services/settings'
 import { me, updateProfile } from '../services/users'
 import { getCookie } from 'hono/cookie'
 import { type Env, requireLogin, SESSION_COOKIE } from './context'
@@ -96,9 +96,10 @@ export const apiRoutes = new Hono<Env>()
   /* Einstellungen */
   .get('/settings', async (c) => {
     requireOwner(c.get('actor'))
-    return c.json({ branding: await getSetting('branding'), smtp: publicSmtp(await getSetting('smtp')), mail: await mailQueueStatus(), lastSmtpOk: (await getSetting('lastSmtpOk')) || null })
+    return c.json({ branding: await getSetting('branding'), organisation: await getSetting('organisation'), smtp: publicSmtp(await getSetting('smtp')), mail: await mailQueueStatus(), lastSmtpOk: (await getSetting('lastSmtpOk')) || null })
   })
   .put('/settings/branding', v('json', brandingSchema), async (c) => c.json(await updateBranding(c.get('actor'), c.req.valid('json'))))
+  .put('/settings/organisation', v('json', organisationSchema), async (c) => c.json(await updateOrganisation(c.get('actor'), c.req.valid('json'))))
   .put('/settings/smtp', v('json', smtpSchema), async (c) => c.json(await updateSmtp(c.get('actor'), c.req.valid('json'))))
   .post('/settings/smtp/test', v('json', z.object({ to: z.email() })), async (c) => {
     requireOwner(c.get('actor'))

@@ -21,7 +21,7 @@ describe('POST /api/auth/setup/check', () => {
 
   it('leerer Code wird nie akzeptiert', async () => {
     expect((await post('/api/auth/setup/check', { token: '' })).status).toBe(400)
-    expect((await post('/api/auth/setup', { token: '', name: 'A', email: 'a@example.de', password: 'langes-passwort-1', timezone: 'Europe/Berlin', instanceName: 'X', setupToken: '' })).status).toBe(400)
+    expect((await post('/api/auth/setup', { token: '', organisation: 'Org', name: 'A', email: 'a@example.de', password: 'langes-passwort-1', timezone: 'Europe/Berlin', instanceName: 'X', setupToken: '' })).status).toBe(400)
     const { checkSetupToken } = await import('../services/auth')
     expect((await checkSetupToken('')).ok).toBe(false)
   })

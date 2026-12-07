@@ -90,7 +90,7 @@ export function SetupPage() {
   const auth = useAuth()
   const refresh = useRefreshAuth()
   const nav = useNavigate()
-  const [f, setF] = useState({ name: '', email: '', password: '', instanceName: '', timezone: browserTz() })
+  const [f, setF] = useState({ organisation: '', name: '', email: '', password: '', timezone: browserTz() })
   // Den Code nur einmal lesen und danach aus der Adressleiste entfernen (Verlauf, Weitergabe)
   const [urlToken] = useState(() => new URLSearchParams(location.search).get('token') ?? '')
   useEffect(() => {
@@ -111,7 +111,7 @@ export function SetupPage() {
       .finally(() => setChecking(false))
   }, [urlToken])
   const m = useMutation({
-    mutationFn: () => api('/api/auth/setup', { body: { ...f, instanceName: f.instanceName || f.name, setupToken: token } }),
+    mutationFn: () => api('/api/auth/setup', { body: { ...f, setupToken: token } }),
     onSuccess: async () => {
       // Erst merken, dass wir gerade eingerichtet haben, sonst leitet die Seite nach dem Aktualisieren ohne Willkommens-Parameter weiter
       setCreated(true)
@@ -126,10 +126,10 @@ export function SetupPage() {
   return (
     <AuthCard title="Willkommen bei termind" subtitle="Lege dein Konto an. Danach richtest du den Mail-Versand und deine erste Terminseite ein.">
       <form className="flex flex-col gap-4" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate() }}>
+        <Field label="Organisation" htmlFor="org" required hint="Bei Selbstständigen der eigene Name. Er steht später auf Rechnungen."><Input id="org" required maxLength={120} autoComplete="organization" value={f.organisation} onChange={set('organisation')} /></Field>
         <Field label="Dein Name" htmlFor="name"><Input id="name" required autoComplete="name" value={f.name} onChange={set('name')} /></Field>
         <Field label="E-Mail" htmlFor="email" hint="Damit meldest du dich an. Hierhin gehen auch Benachrichtigungen."><Input id="email" type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></Field>
         <Field label="Passwort" htmlFor="pw" hint="Mindestens 10 Zeichen. Passkey und Zwei-Faktor-Anmeldung kannst du danach ergänzen."><Input id="pw" type="password" required minLength={10} autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
-        <Field label="Firmen- oder Anzeigename (optional)" htmlFor="inst" hint="Erscheint als Absender in deinen Mails, z. B. dein Firmenname."><Input id="inst" value={f.instanceName} placeholder={f.name || 'z. B. Berger Coaching'} onChange={set('instanceName')} /></Field>
         <Field label="Zeitzone" htmlFor="tz" hint="Dein Standort. Danach richten sich deine Verfügbarkeit und alle Uhrzeiten im Admin-Bereich."><TimezonePicker id="tz" value={f.timezone} onChange={(timezone) => setF({ ...f, timezone })} /></Field>
         <ErrorText error={m.error} />
         <Button type="submit" variant="primary" size="lg" className="mt-2" disabled={m.isPending}>Konto anlegen</Button>

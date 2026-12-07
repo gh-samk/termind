@@ -48,7 +48,10 @@ export interface Schedule {
   exceptions: { id: string; title: string; fromDate: string; toDate: string; kind: 'off' | 'hours'; hours: [string, string][] | null }[]
 }
 
+export interface Organisation { name: string; street: string; houseNumber: string; postalCode: string; city: string; country: string; billingEmail: string; vatId: string; updatedAt: string }
+
 export interface SettingsData {
+  organisation: Organisation
   branding: Branding
   smtp: { host: string; port: number; security: 'starttls' | 'tls' | 'none'; user: string; fromName: string; fromEmail: string; replyTo: string; hasPassword: boolean; managed?: boolean } | null
   mail: { queued: number; failed: number; lastError: string | null }

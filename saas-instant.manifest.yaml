@@ -24,5 +24,8 @@ provisioning:
   setupPath: /setup
   setupStatusPath: /api/setup-status
   metricsPath: /api/metrics
+  # Vorschlag Vertragserweiterung; ignoriert die Verwaltung bis zur Umsetzung.
+  # Liefert Organisation und Rechnungsfelder (nur lesend, Bearer METRICS_TOKEN).
+  organisationPath: /api/organisation
   updates:
     tagPattern: '^v\d+\.\d+\.\d+$'

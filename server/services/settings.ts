@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm'
 import type { z } from 'zod'
-import { type brandingSchema, smtpSchema } from '../../shared/schemas'
+import { type brandingSchema, type organisationSchema, smtpSchema } from '../../shared/schemas'
 import type { Branding } from '../../shared/types'
 import type { MailTexts } from '../mail/templates'
 import { db } from '../db/client'
 import { settings } from '../db/schema'
 import { type Actor, requireOwner } from '../lib/actor'
 import { AppError, invalid } from '../lib/errors'
-import { decrypt, encrypt } from '../lib/util'
+import { decrypt, encrypt, nowIso } from '../lib/util'
 import { resolveSmtpHost } from '../mail/transport'
 import { audit } from './audit'
 
@@ -24,8 +24,22 @@ export interface SmtpSettings {
   managed?: boolean
 }
 
+export interface Organisation {
+  name: string
+  street: string
+  houseNumber: string
+  postalCode: string
+  city: string
+  country: string
+  billingEmail: string
+  vatId: string
+  /** ISO-Zeitpunkt der letzten Änderung, leer = nie gespeichert */
+  updatedAt: string
+}
+
 interface SettingsMap {
   setupComplete: boolean
+  organisation: Organisation
   branding: Branding
   smtp: SmtpSettings | null
   retentionMonths: number
@@ -38,6 +52,7 @@ interface SettingsMap {
 
 const defaults: SettingsMap = {
   setupComplete: false,
+  organisation: { name: '', street: '', houseNumber: '', postalCode: '', city: '', country: 'Deutschland', billingEmail: '', vatId: '', updatedAt: '' },
   branding: { instanceName: 'termind', accentHue: 172, imprintUrl: '', privacyUrl: '', consentRequired: true },
   smtp: null,
   retentionMonths: 12,
@@ -62,6 +77,17 @@ export async function updateBranding(actor: Actor, input: z.infer<typeof brandin
   const next = { ...(await getSetting('branding')), ...input }
   await setSetting('branding', next)
   await audit(actor, 'Marke & Rechtliches geändert', '', 'write')
+  return next
+}
+
+/** Alle Pflichtfelder für die Rechnung gefüllt? (Hausnummer und USt-IdNr. sind optional.) */
+export const isOrganisationComplete = (o: Organisation) => !!(o.name && o.street && o.postalCode && o.city && o.country && o.billingEmail)
+
+export async function updateOrganisation(actor: Actor, input: z.infer<typeof organisationSchema>) {
+  requireOwner(actor)
+  const next: Organisation = { ...input, updatedAt: nowIso() }
+  await setSetting('organisation', next)
+  await audit(actor, 'Organisation & Rechnungsdaten geändert', next.name, 'write')
   return next
 }
 

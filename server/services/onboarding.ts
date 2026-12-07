@@ -3,9 +3,9 @@ import { db } from '../db/client'
 import { bookings, calendarConnections, eventTypes } from '../db/schema'
 import { type Actor, requireOwner } from '../lib/actor'
 import { nowIso } from '../lib/util'
-import { getSetting, setSetting } from './settings'
+import { getSetting, isOrganisationComplete, setSetting } from './settings'
 
-export type OnboardingStepId = 'mail' | 'availability' | 'eventType' | 'legal' | 'calendar' | 'testBooking'
+export type OnboardingStepId = 'organisation' | 'mail' | 'availability' | 'eventType' | 'legal' | 'calendar' | 'testBooking'
 
 export interface OnboardingStep {
   id: OnboardingStepId
@@ -20,13 +20,14 @@ export interface OnboardingStep {
  */
 export async function getOnboarding(actor: Actor) {
   const a = requireOwner(actor)
-  const [smtp, lastSmtpOk, branding, ob] = await Promise.all([getSetting('smtp'), getSetting('lastSmtpOk'), getSetting('branding'), getSetting('onboarding')])
+  const [smtp, lastSmtpOk, branding, ob, organisation] = await Promise.all([getSetting('smtp'), getSetting('lastSmtpOk'), getSetting('branding'), getSetting('onboarding'), getSetting('organisation')])
   const n = async (table: typeof eventTypes | typeof calendarConnections, col: typeof eventTypes.userId | typeof calendarConnections.userId) =>
     (await db.select({ n: count() }).from(table).where(eq(col, a.userId)))[0]?.n ?? 0
   // Testbuchung: nur bestätigte oder angefragte Termine zählen, keine abgesagten oder abgelehnten
   const bookingCount = (await db.select({ n: count() }).from(bookings).where(and(eq(bookings.hostId, a.userId), inArray(bookings.status, ['confirmed', 'pending']))))[0]?.n ?? 0
   const [events, calendars] = await Promise.all([n(eventTypes, eventTypes.userId), n(calendarConnections, calendarConnections.userId)])
   const steps: OnboardingStep[] = [
+    { id: 'organisation', done: isOrganisationComplete(organisation), optional: false },
     { id: 'mail', done: !!smtp && !!lastSmtpOk, optional: false },
     { id: 'availability', done: !!ob.availabilitySavedAt, optional: false },
     { id: 'eventType', done: events > 0, optional: false },

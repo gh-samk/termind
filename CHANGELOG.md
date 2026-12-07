@@ -4,6 +4,7 @@
 
 ### Neu
 
+- Organisation und Rechnungsdaten (B2B): Der Organisationsname ist Pflicht bei der Einrichtung, Anschrift, Rechnungs-E-Mail und USt-IdNr. pflegt der Inhaber unter Einstellungen → Organisation & Rechnung. Neuer Pflichtschritt in „Erste Schritte“; bestehende Instanzen sehen ihn als offen. `GET /api/organisation` (mit `METRICS_TOKEN`) und der Namensabgleich `nameAbdruck` in `/api/metrics` machen die Angaben für SaaS-Instant lesbar
 - Betrieb über SaaS-Instant/Coolify: `docker-compose.coolify.yml` und `saas-instant.manifest.yaml`. Neue Endpunkte `GET /api/setup-status` und `GET /api/metrics` (nur mit `METRICS_TOKEN`, mindestens 32 Zeichen). `SMTP_*` legt beim Start den Postausgang an, solange im Admin noch keiner gespeichert ist. Mit `SETUP_TOKEN` aus der Umgebung steht der Einrichtungslink nicht mehr im Log
 - Cloud-Skript: Jede Instanz hat ein Manifest `instance.env` (Domain, Version, Limits, Kunde, Kontakt, Tarif). `compose.yml` und Caddy-Datei werden daraus erzeugt, siehe `docs/INSTANZ-MANIFEST.md`
 - Neue Befehle `render` (nach Änderung am Manifest neu erzeugen) und `adopt` (bestehende Instanzen übernehmen). `list` zeigt Version, Kunde und Tarif

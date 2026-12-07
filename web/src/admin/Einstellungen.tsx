@@ -1,6 +1,6 @@
 import { startRegistration } from '@simplewebauthn/browser'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Bot, CalendarDays, Check, Download, Fingerprint, KeyRound, Mail, Palette, Plug, Plus, RotateCw, Send, ShieldCheck, Webhook } from 'lucide-react'
+import { AlertTriangle, Bot, Building2, CalendarDays, Check, Download, Fingerprint, KeyRound, Mail, Palette, Plug, Plus, RotateCw, Send, ShieldCheck, Webhook } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { useAuth, useRefreshAuth } from '../auth/useAuth'
@@ -16,11 +16,12 @@ import { ErrorBox, PageHeader } from './AdminShell'
 import { KalenderSettings } from './Kalender'
 import { MailTexte } from './MailTexte'
 import { PrivacyTools, WebhooksSettings } from './WebhooksPrivacy'
-import type { SettingsData } from './types'
+import type { Organisation, SettingsData } from './types'
 import { useUnsavedGuard } from './unsaved'
 
 const sections = [
   { id: 'profil', label: 'Profil & Marke', icon: Palette },
+  { id: 'organisation', label: 'Organisation & Rechnung', icon: Building2 },
   { id: 'email', label: 'E-Mail', icon: Mail },
   { id: 'kalender', label: 'Kalender', icon: CalendarDays },
   { id: 'datenschutz', label: 'Datenschutz', icon: ShieldCheck },
@@ -64,6 +65,7 @@ export function Einstellungen() {
         <div key={tab} className="enter min-w-0">
           {tab === 'profil' && <Profil />}
           {tab === 'kalender' && <KalenderSettings />}
+          {tab === 'organisation' && <OrganisationSettings />}
           {tab === 'email' && <EMail />}
           {tab === 'ki' && <KI />}
           {tab === 'webhooks' && <WebhooksSettings />}
@@ -174,6 +176,45 @@ function Profil() {
       <SaveBar show={dirty} pending={saveProfile.isPending} formId="profil-form" />
       {guard.dialog}
     </div>
+  )
+}
+
+/* ---------------- Organisation & Rechnung ---------------- */
+
+function OrganisationSettings() {
+  const me = useAuth().data!.user!
+  const qc = useQueryClient()
+  const s = useSettings()
+  const [f, setF] = useState<Omit<Organisation, 'updatedAt'>>({ name: '', street: '', houseNumber: '', postalCode: '', city: '', country: 'Deutschland', billingEmail: '', vatId: '' })
+  const loaded = useRef(false)
+  useEffect(() => {
+    if (s.data && !loaded.current) {
+      loaded.current = true
+      const { updatedAt: _u, ...o } = s.data.organisation
+      setF(o)
+    }
+  }, [s.data])
+  const save = useMutation({
+    mutationFn: () => api('/api/settings/organisation', { method: 'PUT', body: f }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); qc.invalidateQueries({ queryKey: ['onboarding'] }); toast('Gespeichert') },
+  })
+  if (me.role !== 'owner') return <p className="text-sm text-muted">Nur die Inhaberin oder der Inhaber von termind kann die Organisation ändern.</p>
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
+  return (
+    <Card className="p-6">
+      <SectionHeader title="Organisation & Rechnung" description="Diese Angaben stehen auf deinen Rechnungen. Bei Selbstständigen ist die Organisation der eigene Name." />
+      <form className="mt-5 grid gap-4 sm:grid-cols-6" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        <Field label="Organisation" htmlFor="on" required className="sm:col-span-6"><Input id="on" required maxLength={120} autoComplete="organization" value={f.name} onChange={set('name')} /></Field>
+        <Field label="Straße" htmlFor="os" required className="sm:col-span-4"><Input id="os" required maxLength={120} autoComplete="address-line1" value={f.street} onChange={set('street')} /></Field>
+        <Field label="Hausnummer (optional)" htmlFor="oh" className="sm:col-span-2"><Input id="oh" maxLength={20} value={f.houseNumber} onChange={set('houseNumber')} /></Field>
+        <Field label="PLZ" htmlFor="oz" required className="sm:col-span-2"><Input id="oz" required maxLength={12} autoComplete="postal-code" value={f.postalCode} onChange={set('postalCode')} /></Field>
+        <Field label="Ort" htmlFor="oc" required className="sm:col-span-4"><Input id="oc" required maxLength={120} autoComplete="address-level2" value={f.city} onChange={set('city')} /></Field>
+        <Field label="Land" htmlFor="ol" required className="sm:col-span-3"><Input id="ol" required maxLength={80} autoComplete="country-name" value={f.country} onChange={set('country')} /></Field>
+        <Field label="USt-IdNr. (optional)" htmlFor="ou" className="sm:col-span-3"><Input id="ou" maxLength={20} placeholder="DE123456789" value={f.vatId} onChange={set('vatId')} /></Field>
+        <Field label="Rechnungs-E-Mail" htmlFor="oe" required hint="Hierhin gehen Rechnungen." className="sm:col-span-6"><Input id="oe" required type="email" autoComplete="email" value={f.billingEmail} onChange={set('billingEmail')} /></Field>
+        <div className="sm:col-span-6"><ErrorBox error={save.error} /><Button type="submit" variant="primary" disabled={save.isPending}>Speichern</Button></div>
+      </form>
+    </Card>
   )
 }
 

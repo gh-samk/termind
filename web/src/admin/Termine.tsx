@@ -215,7 +215,7 @@ function TodayCard({ tz, onOpen }: { tz: string; onOpen: (id: string) => void })
 
 interface OnboardingData {
   celebrate: boolean
-  steps: { id: 'mail' | 'availability' | 'eventType' | 'legal' | 'calendar' | 'testBooking'; done: boolean; optional: boolean }[]
+  steps: { id: 'organisation' | 'mail' | 'availability' | 'eventType' | 'legal' | 'calendar' | 'testBooking'; done: boolean; optional: boolean }[]
   doneCount: number
   total: number
   allDone: boolean
@@ -253,6 +253,7 @@ function Onboarding() {
   const firstActive = events.data?.find((e) => e.active)
   const testUrl = firstActive ? `/${me.handle}/${firstActive.slug}` : `/${me.handle}`
   const info: Record<OnboardingData['steps'][number]['id'], { label: string; hint?: string; to: string; external?: boolean }> = {
+    organisation: { label: 'Organisation und Rechnungsdaten angeben', hint: 'Name, Anschrift und Rechnungs-E‑Mail', to: '/admin/einstellungen/organisation' },
     mail: { label: 'E-Mail-Versand einrichten und testen', hint: 'Mit erfolgreicher Testmail', to: '/admin/einstellungen/email' },
     availability: { label: 'Verfügbarkeit festlegen', hint: 'Einmal speichern genügt', to: '/admin/verfuegbarkeit' },
     eventType: { label: 'Erste Terminseite anlegen', to: '/admin/terminseiten/neu' },

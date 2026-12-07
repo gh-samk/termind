@@ -44,15 +44,17 @@ export async function runSetup(input: z.infer<typeof setupSchema>, setupToken: s
   const base = slugify(input.name.split(' ')[0]) || 'termine'
   const handle = RESERVED_HANDLES.has(base) ? `${base}-termine` : base
   const passwordHash = await hash(input.password, argonOpts)
+  const organisation = { ...(await getSetting('organisation')), name: input.organisation, updatedAt: nowIso() }
   // Atomar: zwei gleichzeitige Aufrufe dürfen nicht zwei Inhaber erzeugen
   await db.transaction(async (tx) => {
     const existing = await tx.query.users.findFirst({ columns: { id: true } })
     if (existing) throw new AppError('gone', 'Die Einrichtung ist bereits abgeschlossen.')
     await tx.insert(users).values({ id: userId, email: input.email.toLowerCase(), name: input.name, handle, role: 'owner', passwordHash, timezone: input.timezone })
+    await tx.insert(settings).values({ key: 'organisation', value: organisation }).onConflictDoUpdate({ target: settings.key, set: { value: organisation } })
     await tx.insert(settings).values({ key: 'setupComplete', value: true }).onConflictDoUpdate({ target: settings.key, set: { value: true } })
   })
   await createDefaultSchedule(userId, input.timezone)
-  await setSetting('branding', { ...(await getSetting('branding')), instanceName: input.instanceName })
+  await setSetting('branding', { ...(await getSetting('branding')), instanceName: input.instanceName ?? Array.from(organisation.name).slice(0, 80).join('') })
   return createSession(userId, false, userAgent)
 }
 
