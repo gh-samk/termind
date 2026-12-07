@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'setup_required'
   | 'handled'
   | 'expired'
+  | 'gone'
 
 const status: Record<ErrorCode, number> = {
   not_found: 404,
@@ -21,6 +22,7 @@ const status: Record<ErrorCode, number> = {
   setup_required: 409,
   handled: 409,
   expired: 410,
+  gone: 410,
 }
 
 /** Fachlicher Fehler mit verständlicher Meldung. Wird von REST und MCP gleich behandelt. */

@@ -88,3 +88,21 @@ Was jede termind-Version mit Vertrag 1 zusagt:
 1. **Format**: `instance.env`, kein YAML.
 2. **Standard für `IMAGE_TAG`** bei neuen Instanzen: `1.0` (nur Fehlerbehebungen automatisch).
 3. **Kundendaten**: im Manifest nur `CUSTOMER` (Firmenname) und `CONTACT` (technische Kontaktadresse), dazu `PLAN` und `CREATED`. Nichts Vertragliches.
+
+## 3. Betrieb über SaaS-Instant (Coolify)
+
+Die Verwaltung SaaS-Instant legt Instanzen als `<kunde>.termind.de` an. Grundlage sind `docker-compose.coolify.yml` (Dienst `web`, Port 80) und `saas-instant.manifest.yaml` im Repository. Das ist ein eigener Weg neben dem Cloud-Skript.
+
+| Variable | Wirkung |
+|---|---|
+| `APP_URL` | wird `PUBLIC_URL` (Pflicht in Produktion) |
+| `SETUP_TOKEN` | Einrichtungscode; der Link mit Code steht dann nicht im Log |
+| `METRICS_TOKEN` | schaltet `/api/metrics` frei, mindestens 32 Zeichen, sonst 404 |
+| `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | legen beim Start den Postausgang an, aber nur solange im Admin keiner gespeichert ist. Port 465 = TLS, sonst STARTTLS. `SMTP_FROM` als `Name <a@b.de>` oder `a@b.de`. Die Testmail in „Erste Schritte“ bleibt nötig. Der Eintrag gilt als „vom Betreiber bereitgestellt“: Bei jedem Start übernimmt termind Host, Port, Sicherheit, Benutzer, Passwort und Absenderadresse aus `SMTP_*` (rotierte Passwörter kommen an), Absendername und Antwortadresse gehören dem Inhaber, fehlt später `SMTP_HOST`, bleibt der letzte Stand. Server und Absenderadresse sind im Admin fest. Speichert der Inhaber einen eigenen Mailserver samt Passwort, gehört der Eintrag ihm und der Start fasst ihn nicht mehr an |
+
+Endpunkte:
+
+- `GET /healthz` → `{ "ok": true }`
+- `GET /api/setup-status` → `{ "benoetigtSetup": true|false }`
+- `GET /api/metrics` mit `Authorization: Bearer <METRICS_TOKEN>` → Datenbankstatus, Anzahl aller Konten (es gibt kein Deaktiviert-Feld), Tag der letzten Anmeldung (Sitzungen leben 30 Tage, danach `null`), Version, `werte.bookings_30d` (in 30 Tagen angelegte Buchungen, nur bestätigte und offene), `werte.last_entry_at` (Tag der zuletzt angelegten Buchung, jeder Status). Keine Personendaten.
+- `POST /api/auth/setup` nach abgeschlossener Einrichtung → 410

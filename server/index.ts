@@ -9,7 +9,7 @@ import { purgeExpiredSessions } from './services/auth'
 import { startCalendarSync } from './services/calendars'
 import { startRetention } from './services/privacy'
 import { emergencyReset } from './services/recovery'
-import { getSetting } from './services/settings'
+import { getSetting, seedSmtpFromEnv } from './services/settings'
 import { purgeOldDeliveries } from './services/webhooks'
 
 /* Kommandozeile: `node server/index.js backup [/pfad/datei.db]` */
@@ -43,6 +43,8 @@ if (process.argv[2] === 'reset-password') {
 }
 
 await initDb()
+await seedSmtpFromEnv()
+if (config.metricsToken && config.metricsToken.length < 32) console.warn('[termind] Warnung: METRICS_TOKEN ist kürzer als 32 Zeichen, /api/metrics bleibt abgeschaltet.')
 await startWorker()
 startCalendarSync()
 startRetention()
@@ -60,7 +62,8 @@ const server = serve({ fetch: createApp().fetch, port: config.port, hostname: '0
 async function announceSetup() {
   const show = async () => {
     if (await getSetting('setupComplete')) return false
-    console.log(`\n  Einrichtung: ${config.publicUrl}/setup?token=${config.setupToken}\n  (Nur mit diesem Link lässt sich das erste Konto anlegen.)\n`)
+    if (config.setupTokenFromEnv) console.log('\n  Einrichtung offen. Der Einrichtungslink kommt vom Betreiber (SETUP_TOKEN), er steht nicht im Log.\n')
+    else console.log(`\n  Einrichtung: ${config.publicUrl}/setup?token=${config.setupToken}\n  (Nur mit diesem Link lässt sich das erste Konto anlegen.)\n`)
     return true
   }
   if (!(await show())) return

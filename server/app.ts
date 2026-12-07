@@ -13,6 +13,7 @@ import { AppError } from './lib/errors'
 import { handleMcp } from './mcp/server'
 import { apiRoutes } from './routes/api'
 import { authRoutes } from './routes/auth'
+import { instanceRoutes } from './routes/instance'
 import { type Env, resolveSessionActor, resolveTokenActor } from './routes/context'
 import { bodyLimit } from 'hono/body-limit'
 import { oauthRoutes, wellKnownRoutes } from './routes/oauth'
@@ -97,6 +98,7 @@ export function createApp() {
   app.route('/oauth', oauthRoutes)
   app.route('/api/public', publicRoutes)
   app.route('/api/auth', authRoutes)
+  app.route('/api', instanceRoutes)
   app.route('/api', apiRoutes)
   app.all('/mcp', (c) => handleMcp(c.req.raw, c.get('actor')))
 

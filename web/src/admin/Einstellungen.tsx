@@ -190,7 +190,8 @@ function EMail() {
     // Nur einmal übernehmen, Hintergrund-Aktualisierungen (Mail-Zähler) überschreiben keine Eingaben
     if (s.data?.smtp && !smtpLoaded.current) {
       smtpLoaded.current = true
-      setF((x) => ({ ...x, ...s.data!.smtp!, password: '' }))
+      const { managed: _m, hasPassword: _h, ...saved } = s.data.smtp
+      setF((x) => ({ ...x, ...saved, password: '' }))
       setProvider(providerForHost(s.data.smtp.host)?.id ?? 'other')
     }
   }, [s.data])
@@ -219,6 +220,9 @@ function EMail() {
   const mail = s.data?.mail
   const chosen = SMTP_PROVIDERS.find((p) => p.id === provider)
   const lastOk = s.data?.lastSmtpOk
+  // Entspricht genau der Ablehnung in updateSmtp: bereitgestellter Postausgang ohne eigenes Passwort
+  const locked = !!s.data?.smtp?.managed && !f.password
+  const lk = locked ? { 'aria-describedby': 'smtp-locked', className: 'read-only:cursor-default read-only:bg-surface-2 read-only:text-muted read-only:hover:border-line read-only:focus:border-line read-only:focus:ring-0 disabled:cursor-default disabled:bg-surface-2 disabled:text-muted disabled:hover:border-line' } : {}
 
   return (
     <div className="flex flex-col gap-6">
@@ -235,20 +239,21 @@ function EMail() {
       <Card className="p-6">
         <SectionHeader title="Mail-Versand über dein Postfach (SMTP)" description={<>termind verschickt alle Mails über dein eigenes Postfach, deine Adresse bleibt der Absender. <Hint label="SMTP">SMTP ist die Technik, mit der E-Mails verschickt werden. Die Angaben dazu findest du bei deinem Mail-Anbieter, meist unter „Postausgangsserver“ oder „SMTP“.</Hint></>} action={s.data?.smtp ? <Badge tone="ok"><Check className="size-3.5" /> Eingerichtet</Badge> : <Badge tone="warn">Fehlt noch</Badge>} />
         <form className="mt-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+          {locked && <p id="smtp-locked" className="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">Vom Betreiber bereitgestellt. Zum Ändern von Server, Port, Verschlüsselung, Benutzer und Absender einen eigenen Mailserver samt Passwort eintragen.</p>}
           <Field label="Mein Anbieter" htmlFor="sprov" hint={chosen?.note ?? 'Wähle deinen Anbieter, dann tragen wir Server, Port und Verschlüsselung für dich ein.'}>
-            <Select id="sprov" value={provider} onChange={(e) => pickProvider(e.target.value)}>
+            <Select id="sprov" {...lk} disabled={locked} value={provider} onChange={(e) => pickProvider(e.target.value)}>
               <option value="">Bitte wählen …</option>
               {SMTP_PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </Select>
           </Field>
           <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_120px]">
-            <Field label="Postausgangsserver" htmlFor="sh" required><Input id="sh" required placeholder="z. B. smtp.mailbox.org" value={f.host} onChange={set('host')} /></Field>
-            <Field label="Port" htmlFor="sp" required><Input id="sp" required type="number" value={f.port} onChange={set('port')} className="tabular" /></Field>
+            <Field label="Postausgangsserver" htmlFor="sh" required><Input id="sh" required {...lk} readOnly={locked} placeholder="z. B. smtp.mailbox.org" value={f.host} onChange={set('host')} /></Field>
+            <Field label="Port" htmlFor="sp" required><Input id="sp" required type="number" value={f.port} onChange={set('port')} {...lk} readOnly={locked} className={cn('tabular', (lk as { className?: string }).className)} /></Field>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Benutzername" htmlFor="su" hint="Meist deine volle E-Mail-Adresse."><Input id="su" autoComplete="off" value={f.user} onChange={set('user')} /></Field>
+            <Field label="Benutzername" htmlFor="su" hint="Meist deine volle E-Mail-Adresse."><Input id="su" autoComplete="off" {...lk} readOnly={locked} value={f.user} onChange={set('user')} /></Field>
             <Field label="Verschlüsselung" htmlFor="ss" help="Fast alle Anbieter nutzen „Sicher verbinden (STARTTLS)“ mit Port 587 oder „Von Anfang an verschlüsselt (SSL/TLS)“ mit Port 465. Welche Variante passt, steht bei deinem Anbieter. „Unverschlüsselt“ solltest du nicht wählen. Beim Wechsel passt termind den Port an, wenn du keinen eigenen eingetragen hast.">
-              <Select id="ss" value={f.security} onChange={(e) => { const security = e.target.value as SmtpSecurity; patch({ security, port: portAfterSecurityChange(Number(f.port), security) }) }}><option value="starttls">Sicher verbinden (STARTTLS, meist Port 587)</option><option value="tls">Von Anfang an verschlüsselt (SSL/TLS, meist Port 465)</option><option value="none">Unverschlüsselt (nicht empfohlen)</option></Select>
+              <Select id="ss" {...lk} disabled={locked} value={f.security} onChange={(e) => { const security = e.target.value as SmtpSecurity; patch({ security, port: portAfterSecurityChange(Number(f.port), security) }) }}><option value="starttls">Sicher verbinden (STARTTLS, meist Port 587)</option><option value="tls">Von Anfang an verschlüsselt (SSL/TLS, meist Port 465)</option><option value="none">Unverschlüsselt (nicht empfohlen)</option></Select>
             </Field>
             {f.security === 'none' && (
               <p role="alert" className="flex items-start gap-2.5 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-fg sm:col-span-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> Ohne Verschlüsselung wird dein Passwort im Klartext übertragen und kann mitgelesen werden. Wähle das nur für einen eigenen Server im lokalen Netz.</p>
@@ -257,7 +262,7 @@ function EMail() {
               <Input id="spw" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} placeholder={s.data?.smtp?.hasPassword ? '••••••••••••' : ''} />
             </Field>
             <Field label="Absendername" htmlFor="sn" required><Input id="sn" required value={f.fromName} onChange={set('fromName')} /></Field>
-            <Field label="Absender-Adresse" htmlFor="sf" required><Input id="sf" required type="email" placeholder="termine@deine-domain.de" value={f.fromEmail} onChange={set('fromEmail')} /></Field>
+            <Field label="Absender-Adresse" htmlFor="sf" required ><Input id="sf" required type="email" placeholder="termine@deine-domain.de" value={f.fromEmail} {...lk} readOnly={locked} onChange={set('fromEmail')} /></Field>
             <Field label="Antworten an (optional)" htmlFor="sr" className="sm:col-span-2"><Input id="sr" type="email" value={f.replyTo} onChange={set('replyTo')} /></Field>
           </div>
           <div className="mt-5 flex flex-col gap-3" aria-live="polite">

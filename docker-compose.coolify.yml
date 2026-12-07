@@ -1,0 +1,39 @@
+# Termind als Kundeninstanz in Coolify, angelegt von SaaS-Instant (siehe saas-instant.manifest.yaml).
+#
+# Die Verwaltung setzt je Instanz APP_URL, SETUP_TOKEN, METRICS_TOKEN und SMTP_*; die Domain setzt sie
+# in Coolify für den Dienst "web" ohne Port. Darum heißt der Dienst "web" und lauscht auf Port 80
+# (als Nutzer node und mit cap_drop ALL möglich: Docker setzt net.ipv4.ip_unprivileged_port_start=0).
+# Keine ${X:?...}-Form: Coolify würde die Fehlermeldung als Wert der Variable speichern.
+# Ohne APP_URL bricht termind in Produktion selbst mit einer klaren Meldung ab.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    expose: ["80"]
+    environment:
+      NODE_ENV: production
+      PORT: "80"
+      PUBLIC_URL: ${APP_URL:-}
+      TRUST_PROXY: "true"
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - termind-data:/data
+    mem_limit: 256m
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+volumes:
+  termind-data:

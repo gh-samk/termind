@@ -74,4 +74,8 @@ export const config = {
   isProd,
   webDir: process.env.WEB_DIR ?? resolve('dist/web'),
   setupToken: setupToken(),
+  /** Es zählt nur ein Schlüssel ab 32 Zeichen, sonst gibt es /api/metrics nicht. */
+  metricsToken: process.env.METRICS_TOKEN?.trim() ?? '',
+  /** true, wenn der Einrichtungscode von außen (SETUP_TOKEN) kommt und nicht im Log stehen soll */
+  setupTokenFromEnv: !!process.env.SETUP_TOKEN?.trim(),
 }

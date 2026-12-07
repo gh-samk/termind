@@ -4,6 +4,7 @@
 
 ### Neu
 
+- Betrieb über SaaS-Instant/Coolify: `docker-compose.coolify.yml` und `saas-instant.manifest.yaml`. Neue Endpunkte `GET /api/setup-status` und `GET /api/metrics` (nur mit `METRICS_TOKEN`, mindestens 32 Zeichen). `SMTP_*` legt beim Start den Postausgang an, solange im Admin noch keiner gespeichert ist. Mit `SETUP_TOKEN` aus der Umgebung steht der Einrichtungslink nicht mehr im Log
 - Cloud-Skript: Jede Instanz hat ein Manifest `instance.env` (Domain, Version, Limits, Kunde, Kontakt, Tarif). `compose.yml` und Caddy-Datei werden daraus erzeugt, siehe `docs/INSTANZ-MANIFEST.md`
 - Neue Befehle `render` (nach Änderung am Manifest neu erzeugen) und `adopt` (bestehende Instanzen übernehmen). `list` zeigt Version, Kunde und Tarif
 - Neue Instanzen laufen mit der festen Version `1.0` statt `latest`. `update` zieht das Image passend zur `IMAGE_TAG` jeder Instanz
@@ -13,6 +14,7 @@
 
 ### Hinweise für Betreiber
 
+- Eine bereits abgeschlossene Einrichtung beantwortet `POST /api/auth/setup` jetzt mit 410 statt 409
 - Cloud-Betrieb: Bestehende Instanzen einmal mit `termind-cloud adopt --all` übernehmen. Dabei werden `compose.yml` und Caddy-Datei neu erzeugt und die Container neu gestartet. Ohne Manifest funktioniert `update` nicht
 - `adopt` übernimmt nur unveränderte, vom Skript erzeugte Instanzen: Die `compose.yml` und die Caddy-Datei werden aus der früheren Vorlage nachgebaut und müssen identisch sein, der Einrichtungscode muss aus 48 Hex-Zeichen bestehen. Bei Abweichungen (von Hand geändert, zusätzliche Umgebungsvariablen, `env_file`, `ports`), fremdem Image (`TERMIND_REPO=<repo>` setzen) oder Digest bricht es für diese Instanz ab, ohne etwas anzulegen. Dann `instance.env` von Hand anlegen und `render <name>` ausführen
 - `TERMIND_IMAGE` heißt jetzt `TERMIND_REPO` (ohne Tag) und `TERMIND_TAG` (Version für neue Instanzen, Standard `1.0`)
